@@ -1,6 +1,6 @@
 [project]
 name = "m2a"
-version = "2026.03.01.1"
+version = "2026.12.12.1"
 description = "This script moves items (files or directories) containing ISO datestamps like YYYY-MM-DD into a directory stucture for the corresponding year."
 
 license = "GPL-3.0-or-later"

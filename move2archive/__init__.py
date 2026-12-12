@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-PROG_VERSION = u"Time-stamp: <2025-10-10 17:14:06 vk>"
+PROG_VERSION = u"Time-stamp: <2026-12-12 17:50:25 vk>"
 
 import os
 import sys
@@ -22,6 +22,10 @@ import readline  # for raw_input() reading from stdin
 
 # search for: «YYYY-MM-DD»
 DATESTAMP_REGEX = re.compile(r"\d\d\d\d-[01]\d-[0123]\d")
+
+# search for the filetags part of a basename without extension: « -- tag1 tag2»
+# (also matches at the very beginning, when the datestamp in front was already removed)
+FILETAGS_REGEX = re.compile(r"(?:^| )-- .*$")
 
 # Directories to ignore when looking for non-ISO subdirectories
 # These are never valid targets for filing
@@ -564,6 +568,11 @@ def guess_new_directory_basename(filename1, filename2):
     E.g., "2023-06-11T12.26.18 Wedding of Paula and John - Guests arriving.jpg"
     with  "2023-06-11T13.05.48 Wedding of Paula and John - Ceremony starts.jpg"
     results in: "Wedding of Paula and John"
+
+    Filetags (anything after " -- ") are never part of the result:
+    E.g., "2026-12-12T13.43.32 Deer in the garden -- video nature.mp4"
+    with  "2026-12-12T13.44.42 Deer in the garden -- video nature.mp4"
+    results in: "Deer in the garden"
     """
 
     logging.debug(f"guess_new_directory_basename({filename1=}, {filename2=})")
@@ -574,11 +583,17 @@ def guess_new_directory_basename(filename1, filename2):
     
     if startswith_datestamp(file1) and startswith_datestamp(file2):
         # cut most probably identical datestamp to avoid false positive matchstring:
-        logging.debug('guess_new_directory_basename: finding longest common prefix after omitting time- or datestamps (remove anything before first space or underliner)')
-        substring = longestSubstringFinder(re.sub(r'.*?[ _](.*)', r'\1', file1), re.sub(r'.*?[ _](.*)', r'\1', file2))
-    else:
-        logging.debug('guess_new_directory_basename: finding longest common prefix')
-        substring = longestSubstringFinder(file1, file2)
+        logging.debug('guess_new_directory_basename: omitting time- or datestamps (remove anything before first space or underliner)')
+        file1 = re.sub(r'.*?[ _](.*)', r'\1', file1)
+        file2 = re.sub(r'.*?[ _](.*)', r'\1', file2)
+
+    # omit filetags; this has to happen after omitting the datestamps because otherwise
+    # "<datestamp> -- tag" would be reduced to its datestamp which would then be proposed:
+    file1 = FILETAGS_REGEX.sub('', file1)
+    file2 = FILETAGS_REGEX.sub('', file2)
+
+    logging.debug(f"guess_new_directory_basename: finding longest common prefix of {file1=} and {file2=}")
+    substring = longestSubstringFinder(file1, file2)
 
     if substring:
         # delete any pre- or postfixes with a dash and space:
