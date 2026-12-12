@@ -19,3 +19,4 @@ uv.lock
 move2archive/__pycache__/
 test_move2archive*
 m2a.egg-info/
+update_mypi.sh
